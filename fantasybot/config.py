@@ -40,3 +40,23 @@ PKCE_PATH = os.path.join(ROOT, ".pkce.json")
 
 # Margin for refreshing the token before it expires (seconds).
 TOKEN_EXPIRY_MARGIN = 120
+
+# --- Deterministic-agent spending guardrails ---
+# These are hard limits in the execution layer (not merely LLM instructions).
+# They can be overridden per installation without editing the source.
+def _guardrail_int(name, default, minimum=0, maximum=None):
+    """Read an integer guardrail and reject values outside its safe range."""
+    try:
+        value = int(os.environ.get(name, str(default)))
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer") from exc
+    if value < minimum or (maximum is not None and value > maximum):
+        bounds = f"{minimum}..{maximum}" if maximum is not None else f">= {minimum}"
+        raise ValueError(f"{name} must be {bounds}")
+    return value
+
+
+AUTO_MIN_RESERVE = _guardrail_int("FANTASYBOT_MIN_RESERVE", 5_000_000)
+AUTO_MAX_OPERATION = _guardrail_int("FANTASYBOT_MAX_OPERATION", 2_000_000)
+AUTO_MIN_START_PROB = _guardrail_int(
+    "FANTASYBOT_MIN_START_PROB", 50, maximum=100)
